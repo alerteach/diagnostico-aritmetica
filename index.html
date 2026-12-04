@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico UNAH - Aritmética (30 min)</title>
+    <style>
+        :root {
+            --primary: #003399;
+            --secondary: #FFE000;
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-sec: #64748b;
+            --success: #16a34a;
+            --error: #dc2626;
+            --skip: #475569;
+            --correct-bg: #dcfce7;
+            --incorrect-bg: #fee2e2;
+            --skipped-bg: #f1f5f9;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid var(--secondary);
+        }
+
+        .header-brand { font-weight: 700; font-size: 1rem; letter-spacing: 0.4px; }
+        .timer-badge {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid var(--secondary);
+            color: var(--secondary);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.95rem;
+        }
+        .timer-badge.urgent { background: #991b1b; color: #fff; border-color: #fca5a5; }
+
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 18px;
+        }
+
+        .container {
+            background: var(--card);
+            width: 100%;
+            max-width: 840px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 51, 153, 0.1);
+            overflow: hidden;
+        }
+
+        .card-body { padding: 36px; }
+
+        .logos-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+            margin-bottom: 22px;
+        }
+        .logos-container img {
+            height: 68px;
+            width: auto;
+            object-fit: contain;
+            background: #fff;
+            padding: 6px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .login-title { color: var(--primary); font-size: 1.8rem; text-align: center; margin-bottom: 10px; }
+        .login-desc { color: var(--text-sec); text-align: center; line-height: 1.6; margin-bottom: 24px; font-size: 0.96rem; }
+        .login-instructions {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 16px 18px;
+            margin-bottom: 26px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.92rem;
+            line-height: 1.55;
+        }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 7px; color: var(--primary); }
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.25s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 224, 0, 0.35);
+        }
+
+        .teacher-info { text-align: center; font-style: italic; color: var(--text-sec); margin-top: 18px; font-size: 0.92rem; }
+
+        .btn {
+            display: inline-block;
+            padding: 13px 22px;
+            border-radius: 8px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s;
+            border: 2px solid var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+        .btn-primary:hover:not(:disabled) { background: var(--secondary); color: var(--primary); transform: translateY(-1px); }
+        .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; border-color: #94a3b8; }
+
+        .btn-nav { background: var(--primary); color: #fff; }
+        .btn-nav:hover:not(:disabled) { background: var(--secondary); color: var(--primary); }
+        .btn-nav:disabled { background: #94a3b8; cursor: not-allowed; border-color: #94a3b8; }
+
+        .btn-skip {
+            background: #fff;
+            color: var(--skip);
+            border: 2px solid #94a3b8;
+            text-transform: none;
+            letter-spacing: 0.2px;
+        }
+        .btn-skip:hover:not(:disabled) {
+            background: #f1f5f9;
+            border-color: var(--skip);
+            color: var(--text-main);
+        }
+        .btn-skip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .progress-bar-container {
+            background: #e2e8f0;
+            height: 11px;
+            width: 100%;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.4s ease;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .q-number {
+            background: var(--primary);
+            color: var(--secondary);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.88rem;
+        }
+        .q-meta { display: flex; gap: 8px; align-items: center; }
+        .q-tag {
+            background: #e2e8f0;
+            color: var(--text-main);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .question-text {
+            font-size: 1.18rem;
+            font-weight: 600;
+            line-height: 1.55;
+            margin-bottom: 18px;
+            color: var(--text-main);
+        }
+
+        .figure-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .figure-box svg { max-width: 100%; height: auto; }
+        .figure-caption { font-size: 0.82rem; color: var(--text-sec); margin-top: 8px; }
+
+        .options-grid { display: flex; flex-direction: column; gap: 11px; }
+        .option-btn {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            padding: 14px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.98rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .option-btn:hover:not(.validated) { border-color: var(--primary); background: #eff6ff; }
+        .option-btn.selected { border-color: var(--secondary); background: #fffbeb; font-weight: 600; }
+        .option-btn .letter {
+            background: var(--primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.88rem;
+            flex-shrink: 0;
+        }
+        .option-btn.selected .letter { background: var(--secondary); color: var(--primary); }
+        .option-btn.validated { cursor: default; pointer-events: none; }
+        .option-btn.correct { border-color: var(--success); background: var(--correct-bg); }
+        .option-btn.correct .letter { background: var(--success); color: #fff; }
+        .option-btn.incorrect { border-color: var(--error); background: var(--incorrect-bg); }
+        .option-btn.incorrect .letter { background: var(--error); color: #fff; }
+
+        .sa-input {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+        }
+        .sa-input:focus { outline: none; border-color: var(--primary); }
+        .sa-input.correct { border-color: var(--success); background: var(--correct-bg); }
+        .sa-input.incorrect { border-color: var(--error); background: var(--incorrect-bg); }
+        .sa-input.skipped { border-color: var(--skip); background: var(--skipped-bg); }
+
+        .feedback-box {
+            margin-top: 22px;
+            padding: 18px;
+            border-radius: 10px;
+            font-size: 0.96rem;
+            line-height: 1.55;
+            display: none;
+        }
+        .feedback-box.show { display: block; }
+        .feedback-box.correct { background: var(--correct-bg); border: 2px solid var(--success); color: #14532d; }
+        .feedback-box.incorrect { background: var(--incorrect-bg); border: 2px solid var(--error); color: #7f1d1d; }
+        .feedback-box.skipped { background: var(--skipped-bg); border: 2px solid #64748b; color: #334155; }
+        .feedback-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 6px; }
+
+        .nav-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 26px;
+            gap: 12px;
+        }
+
+        /* RESULT & FODA CARD */
+        .diploma-box {
+            border: 3px solid var(--primary);
+            background: linear-gradient(160deg, #ffffff 0%, #fffdf2 100%);
+            padding: 34px 26px;
+            border-radius: 14px;
+        }
+        .diploma-header { text-align: center; margin-bottom: 20px; }
+        .diploma-title { color: var(--primary); font-size: 1.35rem; text-transform: uppercase; letter-spacing: 1.5px; }
+        .student-name { font-size: 2rem; font-weight: 800; color: var(--text-main); margin: 12px 0 4px; }
+        .student-account { font-size: 1.05rem; color: var(--text-sec); }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin: 22px 0;
+        }
+        .metric-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .metric-val { font-size: 1.7rem; font-weight: 800; color: var(--primary); }
+        .metric-lbl { font-size: 0.8rem; color: var(--text-sec); margin-top: 4px; }
+
+        .result-msg {
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+        .result-msg.pass { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .result-msg.mid { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .result-msg.fail { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+        .foda-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 12px;
+        }
+        .foda-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 16px;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .foda-card.f { border-left-color: #16a34a; }
+        .foda-card.o { border-left-color: #0284c7; }
+        .foda-card.d { border-left-color: #dc2626; }
+        .foda-card.a { border-left-color: #d97706; }
+        .foda-card h4 { font-size: 0.98rem; margin-bottom: 8px; color: var(--text-main); }
+        .foda-card ul { padding-left: 18px; font-size: 0.9rem; line-height: 1.5; color: #334155; }
+
+        .warning-box {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+            color: #92400e;
+            padding: 14px 16px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            margin-top: 22px;
+        }
+        .date-time { margin-top: 14px; font-size: 0.85rem; color: var(--text-sec); text-align: center; }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 650px) {
+            .foda-grid { grid-template-columns: 1fr; }
+            .card-body { padding: 22px; }
+            .student-name { font-size: 1.55rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-brand">UNAH · Diagnóstico de Aritmética (30 min)</div>
+    <div id="timer-badge" class="timer-badge">30:00</div>
+</header>
+
+<main>
+    <div class="container">
+        <!-- LOGIN -->
+        <section id="login-screen" class="card-body">
+            <div class="logos-container">
+                <img src="https://tecdanli.unah.edu.hn/dmsdocument/18948-campus-el-paraiso-color-b-png" alt="Logo UNAH">
+                <img src="https://curc.unah.edu.hn/assets/assets/careers/icons/ia.png" alt="Logo Ingeniería">
+            </div>
+
+            <h1 class="login-title">Diagnóstico de Aritmética · Perfil Ingeniería</h1>
+            <p class="login-desc">
+                Evaluación diagnóstica de <strong>10 reactivos</strong> enfocados en <strong>Aritmética</strong> (jerarquía de operaciones, fracciones/decimales, exponentes y radicales, razones/proporciones/regla de tres y porcentajes/mezclas), con dificultad progresiva de básico a pre-ingeniería.
+            </p>
+
+            <div class="login-instructions">
+                <strong>Instrucciones:</strong> Dispone de <strong>30 minutos</strong>. Si no conoce un procedimiento o prefiere no adivinar, use el botón <strong>"Saltar pregunta (No lo sé)"</strong>: quedará registrada como omitida para diagnóstico honesto sin penalización adicional. Al terminar, se generará su <strong>tarjeta de resultado y mini FODA</strong>.
+            </div>
+
+            <div class="form-group">
+                <label for="inp-name">Nombre Completo del Estudiante</label>
+                <input type="text" id="inp-name" placeholder="Ej. Fernanda Guillen" required>
+            </div>
+            <div class="form-group">
+                <label for="inp-account">Número de Identidad o Cuenta (11 a 13 dígitos)</label>
+                <input type="text" id="inp-account" placeholder="Ej. 0703200902030" maxlength="13" required>
+            </div>
+
+            <button id="btn-start" class="btn btn-primary" disabled>Comenzar Diagnóstico (30 min)</button>
+            <p class="teacher-info">Tutoría Académica · MSc. Ing. Alejandro Rivera</p>
+        </section>
+
+        <!-- QUIZ -->
+        <section id="quiz-screen" class="card-body hidden">
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+            </div>
+
+            <div class="question-header">
+                <span id="q-number" class="q-number">Pregunta 1 / 10</span>
+                <div class="q-meta">
+                    <span id="q-block" class="q-tag">Subtema</span>
+                    <span id="q-level" class="q-tag">Nivel</span>
+                </div>
+            </div>
+
+            <h2 id="q-text" class="question-text"></h2>
+            <div id="q-figure" class="figure-box hidden"></div>
+            <div id="q-options" class="options-grid"></div>
+            <div id="feedback-box" class="feedback-box"></div>
+
+            <div class="nav-actions">
+                <button id="btn-skip" type="button" class="btn btn-skip">Saltar pregunta (No lo sé)</button>
+                <button id="btn-next" type="button" class="btn btn-nav" disabled>Validar respuesta</button>
+            </div>
+        </section>
+
+        <!-- RESULTS + FODA -->
+        <section id="result-screen" class="card-body hidden">
+            <div class="diploma-box">
+                <div class="diploma-header">
+                    <h2 class="diploma-title">Tarjeta de Resultado · Diagnóstico de Aritmética</h2>
+                    <div id="res-name" class="student-name"></div>
+                    <div id="res-account" class="student-account"></div>
+                </div>
+
+                <div class="summary-strip">
+                    <div class="metric-card">
+                        <div id="res-score" class="metric-val">0 / 10</div>
+                        <div class="metric-lbl">Puntaje Final</div>
+                    </div>
+                    <div class="metric-card">
+                        <div id="res-pct" class="metric-val">0%</div>
+                        <div class="metric-lbl">Porcentaje de Acierto</div>
+                    </div>
+                    <div class="metric-card">
+                        <div id="res-skipped" class="metric-val">0</div>
+                        <div class="metric-lbl">Omitidas (No lo sé)</div>
+                    </div>
+                    <div class="metric-card">
+                        <div id="res-time" class="metric-val">00:00</div>
+                        <div class="metric-lbl">Tiempo Utilizado</div>
+                    </div>
+                </div>
+
+                <div id="res-msg" class="result-msg"></div>
+
+                <h3 style="color: var(--primary); margin-bottom: 6px; font-size: 1.15rem;">Mini Análisis FODA · Aritmética</h3>
+                <div class="foda-grid">
+                    <div class="foda-card f">
+                        <h4>Fortalezas (F)</h4>
+                        <ul id="foda-f"></ul>
+                    </div>
+                    <div class="foda-card d">
+                        <h4>Debilidades (D)</h4>
+                        <ul id="foda-d"></ul>
+                    </div>
+                    <div class="foda-card o">
+                        <h4>Oportunidades (O)</h4>
+                        <ul id="foda-o"></ul>
+                    </div>
+                    <div class="foda-card a">
+                        <h4>Amenazas (A)</h4>
+                        <ul id="foda-a"></ul>
+                    </div>
+                </div>
+
+                <div class="warning-box">
+                    <strong>Recomendación de tutoría:</strong> Tome captura de pantalla de esta tarjeta y compártala con su tutor para priorizar los subtemas con fallos u omisiones.
+                </div>
+
+                <p id="res-date" class="date-time"></p>
+                <button id="btn-restart" class="btn btn-primary" style="margin-top: 22px;">Nuevo Diagnóstico de Aritmética</button>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script>
+    const FORM_URL = "";
+    const ENTRY_NAME = "";
+    const ENTRY_ACCOUNT = "";
+    const ENTRY_SCORE = "";
+
+    const TOTAL_SECONDS = 30 * 60; // 30 minutos
+
+    const rawQuestions = [
+        {
+            id: 1,
+            block: 'Jerarquía y Enteros',
+            level: 'Básico',
+            type: 'mc',
+            text: 'Calcule el valor de: 25 - 4 × (3 + 2) + 18 ÷ 3.',
+            options: ['11', '21', '1', '35'],
+            correct: 0,
+            feedback: 'Primero el paréntesis: 3 + 2 = 5. Luego multiplicación y división: 4 × 5 = 20 y 18 ÷ 3 = 6. Finalmente: 25 - 20 + 6 = 11.'
+        },
+        {
+            id: 2,
+            block: 'Fracciones y Decimales',
+            level: 'Básico',
+            type: 'mc',
+            text: 'Resuelva: 5/6 - (1/3 ÷ 2/9).',
+            options: ['-2/3', '2/3', '1/6', '-1/6'],
+            correct: 0,
+            feedback: 'Primero la división: (1/3) ÷ (2/9) = (1/3) × (9/2) = 9/6 = 3/2. Luego restamos: 5/6 - 9/6 = -4/6 = -2/3.'
+        },
+        {
+            id: 3,
+            block: 'Exponentes y Radicales',
+            level: 'Básico',
+            type: 'mc',
+            text: 'Simplifique la expresión: (2⁵ · 2⁻²) / 2⁴.',
+            options: ['1/2', '2', '1/4', '4'],
+            correct: 0,
+            feedback: 'En el numerador: 2⁵ · 2⁻² = 2³. Al dividir entre 2⁴: 2³⁻⁴ = 2⁻¹ = 1/2.'
+        },
+        {
+            id: 4,
+            block: 'Exponentes y Radicales',
+            level: 'Intermedio',
+            type: 'mc',
+            text: 'Simplifique: √72 - √32.',
+            options: ['2√2', '4√2', '√40', '10√2'],
+            correct: 0,
+            feedback: '√72 = √(36·2) = 6√2 y √32 = √(16·2) = 4√2. Restando: 6√2 - 4√2 = 2√2.'
+        },
+        {
+            id: 5,
+            block: 'Razones, Proporciones y Escalas',
+            level: 'Intermedio',
+            type: 'mc',
+            text: 'La figura muestra dos tramos en un croquis a escala 1 : 250. Si el tramo AB mide 4.5 cm en el croquis, ¿cuál es su longitud real en metros?',
+            svg: `<svg width="260" height="105" viewBox="0 0 260 105">
+                <line x1="30" y1="52" x2="230" y2="52" stroke="#003399" stroke-width="3"/>
+                <circle cx="30" cy="52" r="5" fill="#dc2626"/>
+                <circle cx="230" cy="52" r="5" fill="#dc2626"/>
+                <text x="22" y="34" font-size="13" font-weight="bold" fill="#1e293b">A</text>
+                <text x="224" y="34" font-size="13" font-weight="bold" fill="#1e293b">B</text>
+                <text x="86" y="76" font-size="12" font-weight="bold" fill="#003399">4.5 cm (Escala 1:250)</text>
+            </svg>`,
+            caption: 'Segmento AB medido sobre el plano o croquis.',
+            options: ['11.25 m', '1.125 m', '112.5 m', '0.1125 m'],
+            correct: 0,
+            feedback: '4.5 cm × 250 = 1,125 cm. Dividiendo entre 100 cm/m se obtienen 11.25 m.'
+        },
+        {
+            id: 6,
+            block: 'Razones, Proporciones y Escalas',
+            level: 'Intermedio',
+            type: 'mc',
+            text: 'Seis operarios terminan una revisión en 10 horas. Si se incorporan 4 operarios más con el mismo rendimiento, ¿en cuántas horas terminarán?',
+            options: ['6 horas', '15 horas', '4 horas', '8 horas'],
+            correct: 0,
+            feedback: 'Proporcionalidad inversa: 6 × 10 = (6 + 4) × t → 60 = 10t → t = 6 horas.'
+        },
+        {
+            id: 7,
+            block: 'Porcentajes y Mezclas',
+            level: 'Intermedio',
+            type: 'sa',
+            text: 'Un fertilizante granulado de 60 kg tiene un 40% de nitrógeno. ¿Cuántos kilogramos de nitrógeno contiene el saco? (Escriba solo el número)',
+            correct: '24',
+            feedback: '0.40 × 60 kg = 24 kg de nitrógeno.'
+        },
+        {
+            id: 8,
+            block: 'Porcentajes y Mezclas',
+            level: 'Pre-Ingeniería',
+            type: 'mc',
+            text: 'Una bomba hidráulica cuesta L. 1,200; primero se le aplica un descuento del 25% y luego un recargo del 20% sobre el precio rebajado. ¿Cuál es el precio final?',
+            options: ['L. 1,080', 'L. 1,140', 'L. 1,200', 'L. 960'],
+            correct: 0,
+            feedback: 'Descuento del 25%: 1,200 × 0.75 = L. 900. Luego recargo del 20% sobre L. 900: 900 × 1.20 = L. 1,080.'
+        },
+        {
+            id: 9,
+            block: 'Fracciones y Decimales',
+            level: 'Pre-Ingeniería',
+            type: 'mc',
+            text: 'En el gráfico de barras, ¿qué fracción del total de 200 unidades representa el lote B?',
+            svg: `<svg width="260" height="145" viewBox="0 0 260 145">
+                <line x1="35" y1="115" x2="235" y2="115" stroke="#475569" stroke-width="2"/>
+                <rect x="60" y="65" width="35" height="50" fill="#93c5fd" stroke="#003399" stroke-width="1.5"/>
+                <text x="65" y="58" font-size="11" font-weight="bold" fill="#1e293b">50</text>
+                <text x="72" y="131" font-size="11" font-weight="bold" fill="#1e293b">A</text>
+                <rect x="118" y="35" width="35" height="80" fill="#fde047" stroke="#003399" stroke-width="1.5"/>
+                <text x="123" y="28" font-size="11" font-weight="bold" fill="#1e293b">80</text>
+                <text x="131" y="131" font-size="11" font-weight="bold" fill="#1e293b">B</text>
+                <rect x="176" y="45" width="35" height="70" fill="#86efac" stroke="#003399" stroke-width="1.5"/>
+                <text x="181" y="38" font-size="11" font-weight="bold" fill="#1e293b">70</text>
+                <text x="189" y="131" font-size="11" font-weight="bold" fill="#1e293b">C</text>
+            </svg>`,
+            caption: 'Producción por lote (Total = 200 unidades).',
+            options: ['2/5', '1/4', '7/20', '1/2'],
+            correct: 0,
+            feedback: 'El lote B tiene 80 unidades de 200: 80/200 = 8/20 = 2/5.'
+        },
+        {
+            id: 10,
+            block: 'Exponentes y Radicales',
+            level: 'Pre-Ingeniería',
+            type: 'mc',
+            text: 'Calcule el valor de: (2/3)⁻² + √(36/16).',
+            options: ['15/4', '13/4', '19/4', '9/2'],
+            correct: 0,
+            feedback: '(2/3)⁻² = (3/2)² = 9/4. Además, √(36/16) = 6/4 = 3/2 = 6/4. Sumando: 9/4 + 6/4 = 15/4.'
+        }
+    ];
+
+    const STORAGE_KEY = 'unah_aritmetica_diagnostico_v1';
+
+    let state = {
+        name: '',
+        account: '',
+        score: 0,
+        currentIndex: 0,
+        remainingSeconds: TOTAL_SECONDS,
+        questions: [],
+        validated: [],
+        skipped: [],
+        userAnswers: [],
+        finished: false
+    };
+
+    let timerInterval = null;
+
+    const loginScreen = document.getElementById('login-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const timerBadge = document.getElementById('timer-badge');
+
+    const inpName = document.getElementById('inp-name');
+    const inpAccount = document.getElementById('inp-account');
+    const btnStart = document.getElementById('btn-start');
+
+    const progressBar = document.getElementById('progress-bar');
+    const qNumber = document.getElementById('q-number');
+    const qBlock = document.getElementById('q-block');
+    const qLevel = document.getElementById('q-level');
+    const qText = document.getElementById('q-text');
+    const qFigure = document.getElementById('q-figure');
+    const qOptions = document.getElementById('q-options');
+    const feedbackBox = document.getElementById('feedback-box');
+    const btnSkip = document.getElementById('btn-skip');
+    const btnNext = document.getElementById('btn-next');
+
+    function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadState() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        try {
+            state = JSON.parse(raw);
+            return Array.isArray(state.questions) && state.questions.length === rawQuestions.length;
+        } catch {
+            return false;
+        }
+    }
+
+    function clearState() {
+        localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function prepareQuestions() {
+        state.questions = rawQuestions.map(q => {
+            const item = { ...q };
+            if (q.type === 'mc') {
+                const idx = shuffleArray(q.options.map((_, i) => i));
+                item.shuffledOptions = idx.map(i => q.options[i]);
+                item.shuffledCorrect = idx.indexOf(q.correct);
+            }
+            return item;
+        });
+        const len = state.questions.length;
+        state.validated = new Array(len).fill(false);
+        state.skipped = new Array(len).fill(false);
+        state.userAnswers = new Array(len).fill(null);
+        state.score = 0;
+        state.currentIndex = 0;
+        state.remainingSeconds = TOTAL_SECONDS;
+        state.finished = false;
+    }
+
+    function formatTime(sec) {
+        const s = Math.max(0, sec);
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+        timerBadge.textContent = formatTime(state.remainingSeconds);
+        timerBadge.classList.toggle('urgent', state.remainingSeconds <= 180);
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+            if (state.finished) {
+                clearInterval(timerInterval);
+                return;
+            }
+            state.remainingSeconds--;
+            updateTimerUI();
+            if (state.remainingSeconds % 5 === 0) saveState();
+            if (state.remainingSeconds <= 0) {
+                clearInterval(timerInterval);
+                finishExam();
+            }
+        }, 1000);
+    }
+
+    function validateLogin() {
+        const okName = inpName.value.trim().length >= 3;
+        const okAcc = /^\d{11,13}$/.test(inpAccount.value.trim());
+        btnStart.disabled = !(okName && okAcc);
+    }
+
+    inpName.addEventListener('input', validateLogin);
+    inpAccount.addEventListener('input', e => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 13);
+        validateLogin();
+    });
+
+    btnStart.addEventListener('click', () => {
+        state.name = inpName.value.trim();
+        state.account = inpAccount.value.trim();
+        prepareQuestions();
+        saveState();
+        showQuiz();
+        startTimer();
+    });
+
+    function showLogin() {
+        loginScreen.classList.remove('hidden');
+        quizScreen.classList.add('hidden');
+        resultScreen.classList.add('hidden');
+    }
+
+    function showQuiz() {
+        loginScreen.classList.add('hidden');
+        quizScreen.classList.remove('hidden');
+        resultScreen.classList.add('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const idx = state.currentIndex;
+        const q = state.questions[idx];
+        const total = state.questions.length;
+        const isVal = state.validated[idx];
+        const isSkip = state.skipped[idx];
+
+        progressBar.style.width = `${(idx / total) * 100}%`;
+        qNumber.textContent = `Pregunta ${idx + 1} / ${total}`;
+        qBlock.textContent = q.block;
+        qLevel.textContent = `Nivel: ${q.level}`;
+        qText.textContent = q.text;
+
+        if (q.svg) {
+            qFigure.classList.remove('hidden');
+            qFigure.innerHTML = `${q.svg}<div class="figure-caption">${q.caption || ''}</div>`;
+        } else {
+            qFigure.classList.add('hidden');
+            qFigure.innerHTML = '';
+        }
+
+        qOptions.innerHTML = '';
+        feedbackBox.className = 'feedback-box';
+        feedbackBox.innerHTML = '';
+
+        btnSkip.disabled = isVal || isSkip;
+
+        if (!isVal && !isSkip) {
+            btnNext.textContent = 'Validar respuesta';
+            btnNext.disabled = state.userAnswers[idx] === null || state.userAnswers[idx] === '';
+        } else {
+            btnNext.textContent = idx === total - 1 ? 'Ver Resultado y FODA' : 'Siguiente →';
+            btnNext.disabled = false;
+        }
+
+        if (q.type === 'mc') {
+            const letters = ['A', 'B', 'C', 'D'];
+            q.shuffledOptions.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt}</span>`;
+                if (state.userAnswers[idx] === i) btn.classList.add('selected');
+                btn.addEventListener('click', () => {
+                    if (state.validated[idx] || state.skipped[idx]) return;
+                    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    state.userAnswers[idx] = i;
+                    saveState();
+                    btnNext.disabled = false;
+                });
+                qOptions.appendChild(btn);
+            });
+        } else if (q.type === 'sa') {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'sa-input';
+            input.placeholder = 'Escriba su respuesta numérica o use "Saltar pregunta"...';
+            if (state.userAnswers[idx] !== null) {
+                input.value = state.userAnswers[idx];
+            }
+            input.disabled = isVal || isSkip;
+            input.addEventListener('input', () => {
+                if (state.validated[idx] || state.skipped[idx]) return;
+                state.userAnswers[idx] = input.value.trim();
+                saveState();
+                btnNext.disabled = input.value.trim().length === 0;
+            });
+            qOptions.appendChild(input);
+        }
+
+        if (isSkip) {
+            applySkippedStyles(q);
+        } else if (isVal) {
+            applyValidationStyles(q, false);
+        }
+    }
+
+    function checkAnswerCorrect(q, ans) {
+        if (ans === null || ans === undefined || ans === '') return false;
+        if (q.type === 'mc') return ans === q.shuffledCorrect;
+        if (q.type === 'sa') {
+            const normUser = String(ans).trim().replace(',', '.');
+            const normCorr = String(q.correct).trim().replace(',', '.');
+            return normUser === normCorr;
+        }
+        return false;
+    }
+
+    function applySkippedStyles(q) {
+        if (q.type === 'mc') {
+            document.querySelectorAll('.option-btn').forEach((btn, i) => {
+                btn.classList.add('validated');
+                if (i === q.shuffledCorrect) btn.classList.add('correct');
+            });
+        } else if (q.type === 'sa') {
+            const input = document.querySelector('.sa-input');
+            if (input) {
+                input.disabled = true;
+                input.classList.add('skipped');
+            }
+        }
+        feedbackBox.classList.add('show', 'skipped');
+        feedbackBox.innerHTML = `<div class="feedback-title">↷ Pregunta omitida ("No lo sé")</div><div>Evitar adivinar ayuda a ubicar con precisión qué reforzar. <strong>Guía:</strong> ${q.feedback}</div>`;
+    }
+
+    function applyValidationStyles(q, countScore) {
+        const idx = state.currentIndex;
+        const ans = state.userAnswers[idx];
+        const ok = checkAnswerCorrect(q, ans);
+
+        if (q.type === 'mc') {
+            document.querySelectorAll('.option-btn').forEach((btn, i) => {
+                btn.classList.add('validated');
+                if (i === q.shuffledCorrect) btn.classList.add('correct');
+                else if (i === ans) btn.classList.add('incorrect');
+            });
+        } else if (q.type === 'sa') {
+            const input = document.querySelector('.sa-input');
+            if (input) {
+                input.disabled = true;
+                input.classList.add(ok ? 'correct' : 'incorrect');
+            }
+        }
+
+        if (countScore && ok) {
+            state.score++;
+        }
+
+        feedbackBox.classList.add('show', ok ? 'correct' : 'incorrect');
+        feedbackBox.innerHTML = `<div class="feedback-title">${ok ? '✓ Respuesta correcta' : '✗ Respuesta incorrecta'}</div><div>${q.feedback}</div>`;
+    }
+
+    btnSkip.addEventListener('click', () => {
+        const idx = state.currentIndex;
+        const q = state.questions[idx];
+        if (state.validated[idx] || state.skipped[idx]) return;
+
+        state.skipped[idx] = true;
+        state.validated[idx] = true;
+        state.userAnswers[idx] = null;
+        saveState();
+
+        applySkippedStyles(q);
+        btnSkip.disabled = true;
+        btnNext.textContent = idx === state.questions.length - 1 ? 'Ver Resultado y FODA' : 'Siguiente →';
+        btnNext.disabled = false;
+    });
+
+    btnNext.addEventListener('click', () => {
+        const idx = state.currentIndex;
+        const q = state.questions[idx];
+
+        if (!state.validated[idx] && !state.skipped[idx]) {
+            applyValidationStyles(q, true);
+            state.validated[idx] = true;
+            btnSkip.disabled = true;
+            saveState();
+            btnNext.textContent = idx === state.questions.length - 1 ? 'Ver Resultado y FODA' : 'Siguiente →';
+            btnNext.disabled = false;
+        } else {
+            if (idx < state.questions.length - 1) {
+                state.currentIndex++;
+                saveState();
+                renderQuestion();
+            } else {
+                finishExam();
+            }
+        }
+    });
+
+    function computeFODA() {
+        const stats = {};
+        state.questions.forEach((q, idx) => {
+            if (!stats[q.block]) stats[q.block] = { correct: 0, skipped: 0, total: 0 };
+            stats[q.block].total++;
+            if (state.skipped[idx]) {
+                stats[q.block].skipped++;
+            } else if (checkAnswerCorrect(q, state.userAnswers[idx])) {
+                stats[q.block].correct++;
+            }
+        });
+
+        const strengths = [];
+        const weaknesses = [];
+
+        Object.entries(stats).forEach(([block, s]) => {
+            const ratio = s.correct / s.total;
+            const skipNote = s.skipped > 0 ? `, ${s.skipped} omitida` : '';
+            if (ratio >= 0.5 && s.skipped === 0) {
+                strengths.push(`${block} (${s.correct}/${s.total} aciertos)`);
+            } else {
+                weaknesses.push(`${block} (${s.correct}/${s.total} aciertos${skipNote})`);
+            }
+        });
+
+        const fList = document.getElementById('foda-f');
+        const dList = document.getElementById('foda-d');
+        const oList = document.getElementById('foda-o');
+        const aList = document.getElementById('foda-a');
+
+        fList.innerHTML = '';
+        dList.innerHTML = '';
+        oList.innerHTML = '';
+        aList.innerHTML = '';
+
+        if (strengths.length === 0) {
+            strengths.push('Honestidad diagnóstica al evitar adivinar; punto de partida claro para construir bases sólidas.');
+        }
+        strengths.forEach(t => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            fList.appendChild(li);
+        });
+
+        if (weaknesses.length === 0) {
+            weaknesses.push('Sin subtemas críticos en Aritmética; conviene mantener práctica cronometrada sin calculadora.');
+        }
+        weaknesses.forEach(t => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            dList.appendChild(li);
+        });
+
+        [
+            'Usar las preguntas omitidas como mapa directo de prioridades para la tutoría de Aritmética.',
+            'Reforzar cálculo mental y pasos intermedios antes de pasar a Álgebra y Física.'
+        ].forEach(t => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            oList.appendChild(li);
+        });
+
+        [
+            'Los errores en fracciones, signos o porcentajes se arrastran a ecuaciones y problemas de ingeniería.',
+            'En la prueba oficial el tiempo exige agilidad sin depender de adivinar.'
+        ].forEach(t => {
+            const li = document.createElement('li');
+            li.textContent = t;
+            aList.appendChild(li);
+        });
+    }
+
+    function finishExam() {
+        state.finished = true;
+        clearInterval(timerInterval);
+        saveState();
+
+        loginScreen.classList.add('hidden');
+        quizScreen.classList.add('hidden');
+        resultScreen.classList.remove('hidden');
+
+        const total = state.questions.length;
+        const pct = Math.round((state.score / total) * 100);
+        const skippedCount = state.skipped.filter(Boolean).length;
+        const elapsed = TOTAL_SECONDS - Math.max(0, state.remainingSeconds);
+
+        document.getElementById('res-name').textContent = state.name;
+        document.getElementById('res-account').textContent = `ID / Cuenta: ${state.account}`;
+        document.getElementById('res-score').textContent = `${state.score} / ${total}`;
+        document.getElementById('res-pct').textContent = `${pct}%`;
+        document.getElementById('res-skipped').textContent = `${skippedCount}`;
+        document.getElementById('res-time').textContent = formatTime(elapsed);
+
+        const msgEl = document.getElementById('res-msg');
+        if (pct >= 75) {
+            msgEl.className = 'result-msg pass';
+            msgEl.textContent = 'Base sólida en Aritmética para perfil de Ingeniería: buen manejo de operaciones y proporciones.';
+        } else if (pct >= 50) {
+            msgEl.className = 'result-msg mid';
+            msgEl.textContent = 'Base intermedia en Aritmética: conviene reforzar los subtemas con fallos u omisiones antes de avanzar.';
+        } else {
+            msgEl.className = 'result-msg fail';
+            msgEl.textContent = 'Base inicial en Aritmética: priorizar fundamentos aritméticos en tutoría para asegurar el resto de matemática.';
+        }
+
+        computeFODA();
+        document.getElementById('res-date').textContent = `Evaluación completada: ${new Date().toLocaleString('es-HN')}`;
+
+        if (FORM_URL && ENTRY_NAME && ENTRY_ACCOUNT && ENTRY_SCORE) {
+            const fd = new FormData();
+            fd.append(ENTRY_NAME, state.name);
+            fd.append(ENTRY_ACCOUNT, state.account);
+            fd.append(ENTRY_SCORE, `${state.score}/${total} (${pct}%) · Omitidas: ${skippedCount}`);
+            fetch(FORM_URL, { method: 'POST', mode: 'no-cors', body: fd }).catch(() => {});
+        }
+    }
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+        if (confirm('¿Desea iniciar un nuevo diagnóstico de Aritmética? Se reiniciará el progreso actual.')) {
+            clearState();
+            location.reload();
+        }
+    });
+
+    function init() {
+        if (loadState()) {
+            if (state.finished || state.remainingSeconds <= 0) {
+                finishExam();
+            } else {
+                showQuiz();
+                startTimer();
+            }
+        } else {
+            updateTimerUI();
+            showLogin();
+        }
+    }
+
+    init();
+</script>
+
+</body>
+</html>
